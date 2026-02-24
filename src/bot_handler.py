@@ -11,12 +11,21 @@ from telegram import Update
 from telegram.ext import Application, ContextTypes, MessageHandler, filters
 
 from .env_loader import load_bot_token
+from .file_downloader import (
+    download_and_save_file,
+    generate_timestamped_filename,
+    get_file_extension,
+    get_file_name_and_type,
+)
 from .file_logger import log_message
-from .message_formatter import format_message
+from .message_formatter import format_file_message, format_message
 from .message_handler import (
+    extract_file_object,
+    extract_file_type,
     extract_message_text,
     extract_message_timestamp,
     extract_sender,
+    has_file,
     is_direct_message,
 )
 
@@ -42,13 +51,18 @@ class TelegramBotReceiver:
         self, update: Update, context: ContextTypes.DEFAULT_TYPE
     ) -> None:
         """
-        Handle incoming direct messages.
+        Handle incoming direct text messages.
 
         Args:
             update: Telegram update object
             context: Telegram context object
         """
         if not is_direct_message(update):
+            return
+
+        # Skip file messages, handle them separately
+        if has_file(update):
+            await self.handle_file_message(update, context)
             return
 
         try:
@@ -66,6 +80,62 @@ class TelegramBotReceiver:
         except Exception as e:
             logger.error(f"Error handling message: {e}")
 
+    async def handle_file_message(
+        self, update: Update, context: ContextTypes.DEFAULT_TYPE
+    ) -> None:
+        """
+        Handle incoming file/media messages.
+
+        Args:
+            update: Telegram update object
+            context: Telegram context object
+        """
+        if not is_direct_message(update):
+            return
+
+        try:
+            sender = extract_sender(update)
+            timestamp = extract_message_timestamp(update)
+            file_type = extract_file_type(update)
+
+            # Get file object
+            file_obj = extract_file_object(update)
+            if not file_obj:
+                logger.error("Could not extract file object from message")
+                return
+
+            # Get extension from file object
+            extension = get_file_extension(file_obj)
+
+            # Get original filename or use file type
+            original_name, detected_type = get_file_name_and_type(update)
+
+            # Generate timestamped filename
+            timestamped_filename = generate_timestamped_filename(
+                original_name, file_type, timestamp
+            )
+
+            # Download and save file
+            file_path = await download_and_save_file(
+                context.bot, file_obj, timestamped_filename
+            )
+
+            if file_path:
+                # Format and log file message
+                formatted_msg = format_file_message(
+                    sender, timestamp, timestamped_filename, file_type
+                )
+                log_message(formatted_msg, self.messages_file)
+
+                # Print to console
+                print(formatted_msg)
+                logger.info(f"File saved: {file_path}")
+            else:
+                logger.error(f"Failed to download file from {sender}")
+
+        except Exception as e:
+            logger.error(f"Error handling file message: {e}")
+
     async def start(self) -> None:
         """
         Start the bot and keep it running.
@@ -76,9 +146,9 @@ class TelegramBotReceiver:
         try:
             self.app = Application.builder().token(self.token).build()
 
-            # Add message handler for direct messages
+            # Add message handler for all direct messages (text and files)
             self.app.add_handler(
-                MessageHandler(filters.TEXT & (~filters.COMMAND), self.handle_direct_message)
+                MessageHandler(~filters.COMMAND, self.handle_direct_message)
             )
 
             logger.info("Starting bot...")

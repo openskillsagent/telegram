@@ -111,6 +111,98 @@ class TestIntegration(unittest.TestCase):
             self.assertIn("emoji 🎉", content)
             self.assertIn("print('hello')", content)
 
+    def test_file_message_pipeline(self):
+        """Test the complete file message pipeline: receive -> format -> log."""
+        from src.file_logger import log_message
+        from src.message_formatter import format_file_message
+        from src.message_handler import (
+            extract_file_type,
+            extract_message_timestamp,
+            extract_sender,
+            has_file,
+        )
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            messages_file = os.path.join(tmpdir, 'MESSAGES.txt')
+
+            # Mock a Telegram update with photo
+            update = MagicMock()
+            update.message.from_user.first_name = "Bob"
+            update.message.from_user.last_name = "Jones"
+            update.message.photo = [MagicMock()]
+            update.message.document = None
+            update.message.audio = None
+            update.message.video = None
+            update.message.animation = None
+            update.message.voice = None
+            update.message.video_note = None
+            update.message.text = None
+            update.message.date = datetime(2026, 2, 24, 15, 45, 30)
+            update.message.chat.type = 'private'
+
+            # Verify it's detected as a file message
+            self.assertTrue(has_file(update))
+
+            # Extract components
+            sender = extract_sender(update)
+            timestamp = extract_message_timestamp(update)
+            file_type = extract_file_type(update)
+
+            self.assertEqual(sender, "Bob Jones")
+            self.assertEqual(file_type, "photo")
+
+            # Format file message
+            file_name = "photo_20260224_154530.jpg"
+            formatted = format_file_message(sender, timestamp, file_name, file_type)
+            expected_format = "Bob Jones - 2026-02-24 15:45:30 - [FILE] photo: photo_20260224_154530.jpg"
+            self.assertEqual(formatted, expected_format)
+
+            # Log message
+            log_message(formatted, messages_file)
+
+            # Verify file was created and contains message
+            self.assertTrue(os.path.exists(messages_file))
+            with open(messages_file, 'r') as f:
+                content = f.read()
+            self.assertIn(expected_format, content)
+            self.assertIn("[FILE]", content)
+
+    def test_mixed_text_and_file_messages_logged(self):
+        """Test that both text and file messages are logged correctly."""
+        from src.file_logger import log_message
+        from src.message_formatter import format_file_message, format_message
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            messages_file = os.path.join(tmpdir, 'MESSAGES.txt')
+
+            # Log a text message
+            text_msg = format_message(
+                "Alice", datetime(2026, 2, 24, 10, 0, 0), "Hello world"
+            )
+            log_message(text_msg, messages_file)
+
+            # Log a file message
+            file_msg = format_file_message(
+                "Bob", datetime(2026, 2, 24, 10, 5, 0), "photo_20260224_100500.jpg", "photo"
+            )
+            log_message(file_msg, messages_file)
+
+            # Log another text message
+            text_msg2 = format_message(
+                "Charlie", datetime(2026, 2, 24, 10, 10, 0), "Goodbye"
+            )
+            log_message(text_msg2, messages_file)
+
+            # Verify all messages are in file in order
+            with open(messages_file, 'r') as f:
+                lines = f.readlines()
+
+            self.assertEqual(len(lines), 3)
+            self.assertIn("Hello world", lines[0])
+            self.assertIn("[FILE]", lines[1])
+            self.assertIn("photo_20260224_100500.jpg", lines[1])
+            self.assertIn("Goodbye", lines[2])
+
 
 if __name__ == '__main__':
     unittest.main()

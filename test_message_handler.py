@@ -126,6 +126,182 @@ class TestMessageHandler(unittest.TestCase):
 
         self.assertEqual(timestamp, test_datetime)
 
+    def test_has_file_returns_false_for_text_message(self):
+        """Test that has_file returns False for text-only messages."""
+        from src.message_handler import has_file
+
+        update = MagicMock()
+        update.message.photo = None
+        update.message.document = None
+        update.message.audio = None
+        update.message.video = None
+        update.message.animation = None
+        update.message.voice = None
+        update.message.video_note = None
+
+        self.assertFalse(has_file(update))
+
+    def test_has_file_returns_true_for_photo(self):
+        """Test that has_file returns True for photo messages."""
+        from src.message_handler import has_file
+
+        update = MagicMock()
+        update.message.photo = [MagicMock()]
+        update.message.document = None
+        update.message.audio = None
+        update.message.video = None
+        update.message.animation = None
+        update.message.voice = None
+        update.message.video_note = None
+
+        self.assertTrue(has_file(update))
+
+    def test_has_file_returns_true_for_document(self):
+        """Test that has_file returns True for document messages."""
+        from src.message_handler import has_file
+
+        update = MagicMock()
+        update.message.photo = None
+        update.message.document = MagicMock()
+        update.message.audio = None
+        update.message.video = None
+        update.message.animation = None
+        update.message.voice = None
+        update.message.video_note = None
+
+        self.assertTrue(has_file(update))
+
+    def test_has_file_returns_true_for_audio(self):
+        """Test that has_file returns True for audio messages."""
+        from src.message_handler import has_file
+
+        update = MagicMock()
+        update.message.photo = None
+        update.message.document = None
+        update.message.audio = MagicMock()
+        update.message.video = None
+        update.message.animation = None
+        update.message.voice = None
+        update.message.video_note = None
+
+        self.assertTrue(has_file(update))
+
+    def test_has_file_returns_true_for_video(self):
+        """Test that has_file returns True for video messages."""
+        from src.message_handler import has_file
+
+        update = MagicMock()
+        update.message.photo = None
+        update.message.document = None
+        update.message.audio = None
+        update.message.video = MagicMock()
+        update.message.animation = None
+        update.message.voice = None
+        update.message.video_note = None
+
+        self.assertTrue(has_file(update))
+
+    def test_extract_file_type_photo(self):
+        """Test extracting file type for photo messages."""
+        from src.message_handler import extract_file_type
+
+        update = MagicMock()
+        update.message.photo = [MagicMock()]
+        update.message.document = None
+        update.message.audio = None
+        update.message.video = None
+        update.message.animation = None
+        update.message.voice = None
+        update.message.video_note = None
+
+        file_type = extract_file_type(update)
+        self.assertEqual(file_type, "photo")
+
+    def test_extract_file_type_document(self):
+        """Test extracting file type for document messages."""
+        from src.message_handler import extract_file_type
+
+        update = MagicMock()
+        update.message.photo = None
+        update.message.document = MagicMock()
+        update.message.audio = None
+        update.message.video = None
+        update.message.animation = None
+        update.message.voice = None
+        update.message.video_note = None
+
+        file_type = extract_file_type(update)
+        self.assertEqual(file_type, "document")
+
+    def test_extract_file_type_audio(self):
+        """Test extracting file type for audio messages."""
+        from src.message_handler import extract_file_type
+
+        update = MagicMock()
+        update.message.photo = None
+        update.message.document = None
+        update.message.audio = MagicMock()
+        update.message.video = None
+        update.message.animation = None
+        update.message.voice = None
+        update.message.video_note = None
+
+        file_type = extract_file_type(update)
+        self.assertEqual(file_type, "audio")
+
+    def test_extract_file_object_photo(self):
+        """Test extracting file object from photo messages (uses largest)."""
+        from src.message_handler import extract_file_object
+
+        photo_small = MagicMock()
+        photo_large = MagicMock()
+
+        update = MagicMock()
+        update.message.photo = [photo_small, photo_large]
+        update.message.document = None
+        update.message.audio = None
+        update.message.video = None
+        update.message.animation = None
+        update.message.voice = None
+        update.message.video_note = None
+
+        file_obj = extract_file_object(update)
+        self.assertEqual(file_obj, photo_large)
+
+    def test_extract_file_object_document(self):
+        """Test extracting file object from document messages."""
+        from src.message_handler import extract_file_object
+
+        document = MagicMock()
+
+        update = MagicMock()
+        update.message.photo = None
+        update.message.document = document
+        update.message.audio = None
+        update.message.video = None
+        update.message.animation = None
+        update.message.voice = None
+        update.message.video_note = None
+
+        file_obj = extract_file_object(update)
+        self.assertEqual(file_obj, document)
+
+    def test_extract_file_object_none_for_text_message(self):
+        """Test extracting file object returns None for text messages."""
+        from src.message_handler import extract_file_object
+
+        update = MagicMock()
+        update.message.photo = None
+        update.message.document = None
+        update.message.audio = None
+        update.message.video = None
+        update.message.animation = None
+        update.message.voice = None
+        update.message.video_note = None
+
+        file_obj = extract_file_object(update)
+        self.assertIsNone(file_obj)
+
 
 if __name__ == '__main__':
     unittest.main()

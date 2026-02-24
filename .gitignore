@@ -53,3 +53,5 @@ Thumbs.db
 # Hidden directories & files (but keep .gitignore)
 .*
 !.gitignore
+
+downloads

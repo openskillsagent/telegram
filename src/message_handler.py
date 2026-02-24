@@ -71,3 +71,85 @@ def extract_message_timestamp(update: Update) -> datetime:
         Datetime of message
     """
     return update.message.date
+
+
+def has_file(update: Update) -> bool:
+    """
+    Check if message contains any file or media.
+
+    Args:
+        update: Telegram update object
+
+    Returns:
+        True if message has file/media, False otherwise
+    """
+    message = update.message
+    return bool(
+        message.photo
+        or message.document
+        or message.audio
+        or message.video
+        or message.animation
+        or message.voice
+        or message.video_note
+    )
+
+
+def extract_file_type(update: Update) -> str:
+    """
+    Extract file type from message.
+
+    Args:
+        update: Telegram update object
+
+    Returns:
+        File type: 'photo', 'document', 'audio', 'video', 'animation', 'voice', 'video_note', or 'unknown'
+    """
+    message = update.message
+
+    if message.photo:
+        return "photo"
+    elif message.document:
+        return "document"
+    elif message.audio:
+        return "audio"
+    elif message.video:
+        return "video"
+    elif message.animation:
+        return "animation"
+    elif message.voice:
+        return "voice"
+    elif message.video_note:
+        return "video_note"
+
+    return "unknown"
+
+
+def extract_file_object(update: Update):
+    """
+    Extract file object from message.
+
+    Args:
+        update: Telegram update object
+
+    Returns:
+        File object (PhotoSize, Document, Audio, Video, etc.) or None
+    """
+    message = update.message
+
+    if message.photo:
+        return message.photo[-1]  # Use largest photo
+    elif message.document:
+        return message.document
+    elif message.audio:
+        return message.audio
+    elif message.video:
+        return message.video
+    elif message.animation:
+        return message.animation
+    elif message.voice:
+        return message.voice
+    elif message.video_note:
+        return message.video_note
+
+    return None

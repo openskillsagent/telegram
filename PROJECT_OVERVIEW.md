@@ -47,7 +47,6 @@ A **production-ready Python application** that connects to Telegram as a bot, li
 |------|---------|
 | **README.md** | Full documentation, features, troubleshooting |
 | **QUICKSTART.md** | 5-minute setup guide |
-| **IMPLEMENTATION_SUMMARY.md** | Technical details, architecture, design decisions |
 | **PROJECT_OVERVIEW.md** | This file - high-level overview |
 
 ## Quick Start
